@@ -1,0 +1,15 @@
+version: 2
+ 
+sources:
+  - name: bronze
+    database: CAPSTONE_DB
+    schema: BRONZE
+ 
+    tables:
+      - name: orders_ext
+      - name: customer_ext
+      - name: product_ext
+      - name: employee_ext
+      - name: campaign_ext
+      - name: store_ext
+      - name: supplier_ext
