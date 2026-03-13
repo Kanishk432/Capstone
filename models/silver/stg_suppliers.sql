@@ -21,17 +21,17 @@ parsed AS (
 SELECT
     record:supplier_id::STRING AS supplier_id,
     
-    TRIM(record:supplier_name::STRING) AS supplier_name,
-    TRIM(record:contact_information.contact_person::STRING) AS contact_person,
-    TRIM(record:contact_information.email::STRING) AS email,
-    TRIM(record:contact_information.phone::STRING) AS phone,
+    {{ standardize_text('record:supplier_name::STRING') }} AS supplier_name,
+    {{ standardize_text('record:contact_information.contact_person::STRING') }} AS contact_person,
+    {{ clean_email('record:contact_information.email::STRING') }} AS email,
+    {{ normalize_phone('record:contact_information.phone::STRING') }} AS phone,
     TRIM(record:contact_information.address::STRING) AS address,
     TRIM(record:payment_terms::STRING) AS payment_terms,
-    TRIM(record:supplier_type::STRING) AS supplier_type,
+    {{ standardize_text('record:supplier_type::STRING') }} AS supplier_type,
     TRIM(record:contract_details.contract_id::STRING) AS contract_id,
     TRIM(record:performance_metrics.quality_rating::STRING) AS performance_quality_rating,
     TRIM(record:preferred_carrier::STRING) AS preferred_carrier,
-    TRIM(record:credit_rating::STRING) AS credit_rating,
+    {{ standardize_text('record:credit_rating::STRING') }} AS credit_rating,
     TRIM(record:tax_id::STRING) AS tax_id,
     TRIM(record:website::STRING) AS website,
 

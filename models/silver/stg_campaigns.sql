@@ -21,12 +21,12 @@ parsed AS (
 SELECT
     record:campaign_id::STRING AS campaign_id,
 
-    TRIM(record:campaign_name::STRING) AS campaign_name,
-    TRIM(record:target_audience::STRING) AS target_audience,
-    TRIM(record:campaign_type::STRING) AS campaign_type,
-    TRIM(record:channel::STRING) AS channel,
+    {{ standardize_text('record:campaign_name::STRING') }} AS campaign_name,
+    {{ standardize_text('record:target_audience::STRING') }} AS target_audience,
+    {{ standardize_text('record:campaign_type::STRING') }} AS campaign_type,
+    {{ standardize_text('record:channel::STRING') }} AS channel,
     TRIM(record:description::STRING) AS description,
-    
+
     TRY_TO_NUMBER(
         REPLACE(REPLACE(record:budget::STRING,'$',''),',',''),
         12,2
@@ -42,7 +42,7 @@ SELECT
         12,2
     ) AS total_revenue,
 
-    record:roi_calculation::NUMBER(10,2) AS roi_calculation,
+    TRY_TO_NUMBER(record:roi_calculation::STRING, 12, 2) AS roi_calculation,
     
     TRY_TO_TIMESTAMP(record:start_date::STRING) AS start_date,
     TRY_TO_TIMESTAMP(record:end_date::STRING) AS end_date,

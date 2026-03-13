@@ -37,12 +37,18 @@ clean-targets:         # directories to be removed by `dbt clean`
 
 models:
   capstone_project:
-    # Applies to all files under models/example/
+
+    bronze:
+      +schema: BRONZE
+
     silver:
       +schema: SILVER
       +materialized: incremental
 
+    gold:
+      +schema: GOLD
+      +materialized: table
+
 snapshots:
   capstone_project:
     +schema: SILVER
-    +materialized: snapshot

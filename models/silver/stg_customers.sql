@@ -20,24 +20,25 @@ parsed AS (
 
 SELECT
     record:customer_id::STRING     AS customer_id,
+    
+    {{ standardize_text('record:first_name::STRING') }} AS first_name,
+    {{ standardize_text('record:last_name::STRING') }} AS last_name,
+    {{ clean_email('record:email::STRING') }} AS email,
+    {{ normalize_phone('record:phone::STRING') }} AS phone,
+    TRIM(record:address.street::STRING)   AS street,
+    {{ standardize_text('record:address.city::STRING') }} AS city,
+    TRIM(record:address.state::STRING) AS state,
+    TRIM(record:address.zip_code::STRING) AS zip_code,
+    TRIM(record:address.country::STRING)  AS country,
+    TRIM(record:preferred_communication::STRING) AS preferred_communication,
+    {{ standardize_text('record:occupation::STRING') }} AS occupation,
+    TRIM(record:income_bracket::STRING)   AS income_bracket,
+    TRIM(record:loyalty_tier::STRING)     AS loyalty_tier,
+    TRIM(record:preferred_payment_method::STRING) AS preferred_payment_method,
 
-    record:first_name::STRING       AS first_name,
-    record:last_name::STRING        AS last_name,
-    record:email::STRING            AS email,
-    record:phone::STRING            AS phone,
-    record:address.street::STRING   AS street,
-    record:address.city::STRING     AS city,
-    record:address.state::STRING    AS state,
-    record:address.zip_code::STRING AS zip_code,
-    record:address.country::STRING  AS country,
-    record:preferred_communication::STRING AS preferred_communication,
-    record:occupation::STRING       AS occupation,
-    record:income_bracket::STRING   AS income_bracket,
-    record:loyalty_tier::STRING     AS loyalty_tier,
-    record:preferred_payment_method::STRING AS preferred_payment_method,
+    TRY_TO_NUMBER(record:total_purchases::STRING, 12, 0) AS total_purchases,
 
-    record:total_purchases::INTEGER AS total_purchases,
-    record:total_spend::NUMBER      AS total_spend,
+    TRY_TO_NUMBER(record:total_spend::STRING, 12, 2) AS total_spend,
     
     record:marketing_opt_in::BOOLEAN AS marketing_opt_in,
 
