@@ -46,6 +46,7 @@ SELECT
         WHEN TO_CHAR(full_date,'MM-DD') = '01-01' THEN TRUE
         WHEN TO_CHAR(full_date,'MM-DD') = '07-04' THEN TRUE
         WHEN TO_CHAR(full_date,'MM-DD') = '12-25' THEN TRUE
+        WHEN TO_CHAR(full_date,'MM-DD') = '11-11' THEN TRUE
 
         -- Thanksgiving (4th Thursday November)
         WHEN MONTH(full_date) = 11

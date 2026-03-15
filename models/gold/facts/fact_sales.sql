@@ -82,7 +82,9 @@ SELECT
 
     -- Sales Channel Derived
     CASE
-        WHEN LOWER(o.order_source) LIKE '%online%' THEN 'Online'
+        WHEN LOWER(o.order_source) LIKE '%mobile%' 
+        OR LOWER(o.order_source) LIKE '%website%' 
+        THEN 'Online'
         ELSE 'In-Store'
     END AS sales_channel,
 
