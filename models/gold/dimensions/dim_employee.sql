@@ -8,74 +8,80 @@ WITH employee_src AS (
 
 ),
 
+orders_agg AS (
+
+SELECT
+    employee_id,
+    COUNT(DISTINCT order_id) AS orders_processed,
+    SUM(total_amount) AS total_sales_amount
+FROM {{ ref('silver_orders_snapshot') }}
+GROUP BY employee_id
+
+),
+
 transformed AS (
 
 SELECT
 
     -- Surrogate Key
-    {{ dbt_utils.generate_surrogate_key(['employee_id','dbt_valid_from']) }} AS employee_key,
+    {{ dbt_utils.generate_surrogate_key(['e.employee_id','e.dbt_valid_from']) }} AS employee_key,
 
-    employee_id,
+    e.employee_id,
 
     -- Full Name
-    CONCAT(first_name,' ',last_name) AS full_name,
+    CONCAT(e.first_name,' ',e.last_name) AS full_name,
 
     -- Standardized Role
     CASE
-        WHEN role ILIKE '%sales associate%' THEN 'Associate'
-        WHEN role ILIKE '%store manager%' THEN 'Manager'
-        WHEN role ILIKE '%senior manager%' THEN 'Senior Manager'
-        ELSE role
+        WHEN e.role ILIKE '%sales associate%' THEN 'Associate'
+        WHEN e.role ILIKE '%store manager%' THEN 'Manager'
+        WHEN e.role ILIKE '%senior manager%' THEN 'Senior Manager'
+        ELSE e.role
     END AS role,
 
-    department,
-
-    work_location,
-
-    manager_id,
+    e.department,
+    e.work_location,
+    e.manager_id,
 
     -- Tenure Calculation
-    DATEDIFF(year, hire_date, CURRENT_DATE) AS tenure_years,
+    DATEDIFF(year, e.hire_date, CURRENT_DATE) AS tenure_years,
 
-    hire_date,
+    e.hire_date,
+    e.email,
+    e.phone,
+    e.employment_status,
+    e.education,
 
-    email,
+    e.city,
+    e.state,
 
-    phone,
+    e.salary,
+    e.performance_rating,
 
-    employment_status,
-
-    education,
-
-    city,
-    state,
-
-    salary,
-
-    performance_rating,
-
-    sales_target,
-    current_sales,
+    e.sales_target,
+    e.current_sales,
 
     -- Performance Metrics
     CASE
-        WHEN sales_target > 0
-        THEN (current_sales / sales_target) * 100
+        WHEN e.sales_target > 0
+        THEN (e.current_sales / e.sales_target) * 100
         ELSE NULL
     END AS target_achievement_percentage,
 
-    -- Placeholder (Will be derived from FACT_SALES later)
-    NULL AS orders_processed,
+    -- Orders Processed (from orders table)
+    o.orders_processed,
 
-    -- Total Sales Amount
-    current_sales AS total_sales_amount,
+    -- Total Sales Amount from orders
+    o.total_sales_amount,
 
-    certifications,
+    e.certifications,
 
-    dbt_valid_from,
-    dbt_valid_to
+    e.dbt_valid_from,
+    e.dbt_valid_to
 
-FROM employee_src
+FROM employee_src e
+LEFT JOIN orders_agg o
+    ON e.employee_id = o.employee_id
 
 )
 

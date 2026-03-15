@@ -1,147 +1,167 @@
-{{ config(
-    materialized='table'
-) }}
+{{ config(materialized='table') }}
 
-WITH product_data AS (
+WITH orders AS (
 
-SELECT *
-FROM {{ ref('stg_products') }}
+SELECT
+    product_id,
+    store_id,
+    CAST(order_date AS DATE) AS order_date,
+    SUM(product_quantity) AS sold_quantity
 
-),
-
-order_data AS (
-
-SELECT *
 FROM {{ ref('stg_orders') }}
 
+GROUP BY
+    product_id,
+    store_id,
+    CAST(order_date AS DATE)
+
 ),
 
-product_dim AS (
+product_info AS (
 
-SELECT *
+SELECT
+    product_id,
+    supplier_id,
+    stock_quantity,
+    reorder_level,
+    cost_price
+
 FROM {{ ref('dim_product') }}
-
-),
-
-store_dim AS (
-
-SELECT *
-FROM {{ ref('dim_store') }}
-
-),
-
-supplier_dim AS (
-
-SELECT *
-FROM {{ ref('dim_supplier') }}
 
 ),
 
 date_dim AS (
 
-SELECT *
+SELECT
+    date_key,
+    full_date
+
 FROM {{ ref('dim_date') }}
 
 ),
 
-/* -------------------------------- */
-/* Sold Quantity per Product Store Date */
-/* -------------------------------- */
-
-sales_agg AS (
-
-SELECT
-
-    product_id,
-    store_id,
-    CAST(order_date AS DATE) AS order_date,
-
-    SUM(product_quantity) AS sold_quantity
-
-FROM order_data
-
-GROUP BY
-product_id,
-store_id,
-CAST(order_date AS DATE)
-
-),
-
-/* -------------------------------- */
-/* Inventory Base */
-/* -------------------------------- */
+/*----------------------------------*/
+/* Join Orders with Product Data */
+/*----------------------------------*/
 
 inventory_base AS (
 
 SELECT
 
-    p.product_id,
+    o.product_id,
+    o.store_id,
+    o.order_date,
 
     p.supplier_id,
+    p.stock_quantity,
+    p.reorder_level,
+    p.cost_price,
 
-    s.store_id,
+    o.sold_quantity
 
-    d.date_key,
-    d.full_date,
+FROM orders o
 
-    -- Beginning Inventory
-    p.stock_quantity AS beginning_inventory,
-
-    -- Purchased Quantity (simulated procurement)
-    p.reorder_level AS purchased_quantity,
-
-    COALESCE(sa.sold_quantity,0) AS sold_quantity,
-
-    p.cost_price
-
-FROM product_data p
-
-CROSS JOIN store_dim s
-
-LEFT JOIN sales_agg sa
-    ON p.product_id = sa.product_id
-    AND s.store_id = sa.store_id
-
-LEFT JOIN date_dim d
-    ON sa.order_date = d.full_date
+LEFT JOIN product_info p
+    ON o.product_id = p.product_id
 
 ),
 
-/* -------------------------------- */
-/* Join Dimension Keys */
-/* -------------------------------- */
+/*----------------------------------*/
+/* Purchased Quantity Logic */
+/*----------------------------------*/
 
-joined AS (
+inventory_calc AS (
 
 SELECT
 
-    pd.product_key,
-    sd.store_key,
-    sp.supplier_key,
-    ib.date_key,
+    product_id,
+    store_id,
+    supplier_id,
+    order_date,
 
-    ib.beginning_inventory,
-    ib.purchased_quantity,
-    ib.sold_quantity,
+    stock_quantity AS beginning_inventory,
 
-    ib.cost_price
+    sold_quantity,
 
-FROM inventory_base ib
+    cost_price,
 
-LEFT JOIN product_dim pd
-    ON ib.product_id = pd.product_id
+    reorder_level,
 
-LEFT JOIN store_dim sd
-    ON ib.store_id = sd.store_id
+    /* Correct Purchase Logic */
 
-LEFT JOIN supplier_dim sp
-    ON ib.supplier_id = sp.supplier_id
+    CASE
+        WHEN (stock_quantity - sold_quantity) < reorder_level
+        THEN reorder_level - (stock_quantity - sold_quantity)
+        ELSE 0
+    END AS purchased_quantity
+
+FROM inventory_base
 
 ),
 
-/* -------------------------------- */
+/*----------------------------------*/
+/* Supplier Purchase Totals */
+/*----------------------------------*/
+
+supplier_totals AS (
+
+SELECT
+    supplier_id,
+    SUM(purchased_quantity) AS supplier_purchase
+
+FROM inventory_calc
+
+GROUP BY supplier_id
+
+),
+
+total_purchases AS (
+
+SELECT
+    SUM(purchased_quantity) AS total_purchase
+
+FROM inventory_calc
+
+),
+
+/*----------------------------------*/
+/* Join Dimension Keys */
+/*----------------------------------*/
+
+dim_join AS (
+
+SELECT
+
+    dp.product_key,
+    ds.store_key,
+    sp.supplier_key,
+    dd.date_key,
+
+    ic.beginning_inventory,
+    ic.purchased_quantity,
+    ic.sold_quantity,
+    ic.cost_price,
+    ic.supplier_id
+
+FROM inventory_calc ic
+
+LEFT JOIN {{ ref('dim_product') }} dp
+    ON ic.product_id = dp.product_id
+
+LEFT JOIN {{ ref('dim_store') }} ds
+    ON ic.store_id = ds.store_id
+
+LEFT JOIN {{ ref('dim_supplier') }} sp
+    ON ic.supplier_id = sp.supplier_id
+
+LEFT JOIN {{ ref('dim_date') }} dd
+    ON ic.order_date = dd.full_date
+
+),
+
+/*----------------------------------*/
 /* Final Calculations */
-/* -------------------------------- */
+/*----------------------------------*/
 
 final AS (
 
@@ -167,60 +187,45 @@ SELECT
 
     /* Ending Inventory */
 
-    beginning_inventory
-    + purchased_quantity
-    - sold_quantity
+    beginning_inventory + purchased_quantity - sold_quantity
     AS ending_inventory,
 
     /* Inventory Value */
 
-    (beginning_inventory
-    + purchased_quantity
-    - sold_quantity)
-    * cost_price
+    (beginning_inventory + purchased_quantity - sold_quantity) * cost_price
     AS inventory_value,
 
     /* Average Inventory */
 
-    (
-        (beginning_inventory +
-        (beginning_inventory
-        + purchased_quantity
-        - sold_quantity))
-        / 2
-    ) AS average_inventory,
+    (beginning_inventory +
+     (beginning_inventory + purchased_quantity - sold_quantity)) / 2
+    AS average_inventory,
 
     /* Stock Turnover Ratio */
 
     CASE
-        WHEN (
-            (beginning_inventory +
-            (beginning_inventory
-            + purchased_quantity
-            - sold_quantity))
-            / 2
-        ) > 0
-        THEN
-            sold_quantity /
-            (
-            (beginning_inventory +
-            (beginning_inventory
-            + purchased_quantity
-            - sold_quantity))
-            / 2
-            )
+        WHEN (beginning_inventory +
+             (beginning_inventory + purchased_quantity - sold_quantity)) / 2 > 0
+        THEN sold_quantity /
+             ((beginning_inventory +
+             (beginning_inventory + purchased_quantity - sold_quantity)) / 2)
         ELSE NULL
     END AS stock_turnover_ratio,
 
-    /* Supplier Contribution % */
+    /* Supplier Contribution Percentage */
 
     CASE
-        WHEN purchased_quantity > 0
-        THEN (purchased_quantity / purchased_quantity) * 100
+        WHEN tp.total_purchase > 0
+        THEN (st.supplier_purchase / tp.total_purchase) * 100
         ELSE 0
     END AS supplier_contribution_percentage
 
-FROM joined
+FROM dim_join dj
+
+LEFT JOIN supplier_totals st
+    ON dj.supplier_id = st.supplier_id
+
+CROSS JOIN total_purchases tp
 
 )
 
