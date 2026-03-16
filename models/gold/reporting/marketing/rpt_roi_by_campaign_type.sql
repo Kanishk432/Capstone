@@ -31,7 +31,8 @@ FROM campaign_metrics cm
 JOIN {{ ref('dim_marketing_campaign') }} mc
 ON cm.campaign_key = mc.campaign_key
 
-WHERE mc.dbt_valid_to IS NULL
-
 GROUP BY
     mc.campaign_type
+
+ORDER BY
+    avg_roi DESC

@@ -52,8 +52,7 @@ SELECT
     registration_date,
 
     -- SCD Tracking
-    dbt_valid_from,
-    dbt_valid_to
+    CURRENT_TIMESTAMP() AS load_timestamp
 
 FROM src_customer
 

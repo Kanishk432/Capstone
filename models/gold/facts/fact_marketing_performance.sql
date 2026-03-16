@@ -8,7 +8,6 @@ SELECT
     end_date,
     total_cost
 FROM {{ ref('dim_marketing_campaign') }}
-WHERE dbt_valid_to IS NULL
 
 ),
 

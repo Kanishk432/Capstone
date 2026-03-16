@@ -51,10 +51,7 @@ SELECT
     DATEDIFF(day, start_date, end_date) AS campaign_duration_days,
 
     start_date,
-    end_date,
-
-    dbt_valid_from,
-    dbt_valid_to
+    end_date
 
 FROM campaign_src
 
