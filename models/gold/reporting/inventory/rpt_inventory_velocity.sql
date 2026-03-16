@@ -7,8 +7,7 @@ SELECT
     SUM(fi.sold_quantity) AS total_sold,
 
     CASE
-        WHEN SUM(fi.sold_quantity) > 1000 THEN 'Fast Moving'
-        WHEN SUM(fi.sold_quantity) BETWEEN 300 AND 1000 THEN 'Medium Moving'
+        WHEN SUM(fi.sold_quantity) > 900 THEN 'Fast Moving'
         ELSE 'Slow Moving'
     END AS inventory_velocity
 
