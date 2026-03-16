@@ -9,6 +9,11 @@ models:
         tests:
           - unique
           - not_null
+      - name: income_bracket
+        tests:
+          - accepted_values:
+              arguments: 
+                values: ['Low', 'Medium', 'High']
 
   - name: stg_products
     description: Product master table
@@ -30,6 +35,11 @@ models:
         tests:
           - unique
           - not_null
+      - name: performance_quality_rating
+        tests:
+          - accepted_values:
+              arguments: 
+                values: ['poor', 'average', 'good', 'excellent']
 
   - name: stg_stores
     columns:
@@ -44,6 +54,11 @@ models:
         tests:
           - unique
           - not_null
+      - name: employment_status
+        tests:
+          - accepted_values:
+              arguments: 
+                values: ['active', 'inactive']
 
   - name: stg_campaigns
     columns:
