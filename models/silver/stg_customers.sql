@@ -30,11 +30,11 @@ SELECT
     TRIM(record:address.state::STRING) AS state,
     TRIM(record:address.zip_code::STRING) AS zip_code,
     TRIM(record:address.country::STRING)  AS country,
-    TRIM(record:preferred_communication::STRING) AS preferred_communication,
+    {{ standardize_text('record:preferred_communication::STRING') }} AS preferred_communication,
     {{ standardize_text('record:occupation::STRING') }} AS occupation,
-    TRIM(record:income_bracket::STRING)   AS income_bracket,
-    TRIM(record:loyalty_tier::STRING)     AS loyalty_tier,
-    TRIM(record:preferred_payment_method::STRING) AS preferred_payment_method,
+    {{ standardize_text('record:income_bracket::STRING') }} AS income_bracket,
+    {{ standardize_text('record:loyalty_tier::STRING') }} AS loyalty_tier,
+    {{ standardize_text('record:preferred_payment_method::STRING') }} AS preferred_payment_method,
 
     TRY_TO_NUMBER(record:total_purchases::STRING, 12, 0) AS total_purchases,
 
