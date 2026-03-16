@@ -79,11 +79,7 @@ SELECT
         ELSE 'Needs Improvement'
     END AS supplier_performance_category,
 
-    is_active,
-
-    -- SCD Tracking
-    dbt_valid_from,
-    dbt_valid_to
+    is_active
 
 FROM src_supplier
 

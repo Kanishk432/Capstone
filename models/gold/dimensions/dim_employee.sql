@@ -72,12 +72,7 @@ SELECT
     o.orders_processed,
 
     -- Total Sales Amount from orders
-    o.total_sales_amount,
-
-    e.certifications,
-
-    e.dbt_valid_from,
-    e.dbt_valid_to
+    o.total_sales_amount
 
 FROM employee_src e
 LEFT JOIN orders_agg o

@@ -13,6 +13,7 @@ GROUP BY campaign_key
 SELECT
 
     mc.campaign_id,
+    mc.campaign_name,
 
     cs.total_sales_influenced
 
@@ -21,6 +22,5 @@ FROM campaign_sales cs
 JOIN {{ ref('dim_marketing_campaign') }} mc
 ON cs.campaign_key = mc.campaign_key
 
-WHERE mc.dbt_valid_to IS NULL
-
-ORDER BY cs.total_sales_influenced DESC
+ORDER BY 
+    cs.total_sales_influenced DESC

@@ -63,11 +63,7 @@ SELECT
         WHEN stock_quantity < reorder_level
         THEN TRUE
         ELSE FALSE
-    END AS low_stock_flag,
-
-    -- SCD Tracking
-    dbt_valid_from,
-    dbt_valid_to
+    END AS low_stock_flag
 
 FROM src_product
 
