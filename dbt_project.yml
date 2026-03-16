@@ -57,3 +57,6 @@ models:
 snapshots:
   capstone_project:
     +schema: SILVER
+
+on-run-end:
+  - "{{ log_run_results() }}"
