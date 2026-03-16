@@ -49,9 +49,7 @@ SELECT
         ELSE 'Unknown'
     END AS segment,
 
-    marketing_opt_in,
     registration_date,
-    last_purchase_date,
 
     -- SCD Tracking
     dbt_valid_from,
