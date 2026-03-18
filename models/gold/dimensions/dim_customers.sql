@@ -3,8 +3,7 @@
 WITH src_customer AS (
 
     SELECT *
-    FROM {{ ref('silver_customer_snapshot') }}
-    WHERE dbt_valid_to IS NULL
+    FROM {{ ref('stg_customers') }}
 
 ),
 
@@ -13,7 +12,7 @@ transformed AS (
 SELECT
 
     -- Surrogate Key
-    {{ dbt_utils.generate_surrogate_key(['customer_id','dbt_valid_from']) }} AS customer_key,
+    {{ dbt_utils.generate_surrogate_key(['customer_id']) }} AS customer_key,
 
     customer_id,
 

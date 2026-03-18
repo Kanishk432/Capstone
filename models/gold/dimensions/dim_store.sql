@@ -3,8 +3,7 @@
 WITH src_store AS (
 
     SELECT *
-    FROM {{ ref('silver_store_snapshot') }}
-    WHERE dbt_valid_to IS NULL
+    FROM {{ ref('stg_stores') }}
 
 ),
 
@@ -13,7 +12,7 @@ transformed AS (
 SELECT
 
     -- Surrogate Key
-    {{ dbt_utils.generate_surrogate_key(['store_id','dbt_valid_from']) }} AS store_key,
+    {{ dbt_utils.generate_surrogate_key(['store_id']) }} AS store_key,
 
     store_id,
 

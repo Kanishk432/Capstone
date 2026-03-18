@@ -3,8 +3,7 @@
 WITH campaign_src AS (
 
     SELECT *
-    FROM {{ ref('silver_campaign_snapshot') }}
-    WHERE dbt_valid_to IS NULL
+    FROM {{ ref('stg_campaigns') }}
 
 ),
 
@@ -13,7 +12,7 @@ transformed AS (
 SELECT
 
     -- Surrogate Key
-    {{ dbt_utils.generate_surrogate_key(['campaign_id','dbt_valid_from']) }} AS campaign_key,
+    {{ dbt_utils.generate_surrogate_key(['campaign_id']) }} AS campaign_key,
 
     campaign_id,
 
@@ -32,16 +31,16 @@ SELECT
         ELSE 'General Audience'
     END AS target_audience_segment,
 
-    budget,
+    budget_USD,
 
-    total_cost,
+    total_cost_USD,
 
-    total_revenue,
+    total_revenue_USD,
 
     -- ROI Validation
     CASE
-        WHEN total_cost > 0
-        THEN (total_revenue - total_cost) / total_cost
+        WHEN total_cost_USD > 0
+        THEN (total_revenue_USD - total_cost_USD) / total_cost_USD
         ELSE NULL
     END AS roi,
 

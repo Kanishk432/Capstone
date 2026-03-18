@@ -30,17 +30,17 @@ SELECT
     TRY_TO_NUMBER(
         REPLACE(REPLACE(record:budget::STRING,'$',''),',',''),
         12,2
-    ) AS budget,
+    ) AS budget_USD,
 
     TRY_TO_NUMBER(
         REPLACE(REPLACE(record:total_cost::STRING,'$',''),',',''),
         12,2
-    ) AS total_cost,
+    ) AS total_cost_USD,
 
     TRY_TO_NUMBER(
         REPLACE(REPLACE(record:total_revenue::STRING,'$',''),',',''),
         12,2
-    ) AS total_revenue,
+    ) AS total_revenue_USD,
 
     TRY_TO_NUMBER(record:roi_calculation::STRING, 12, 2) AS roi_calculation,
     

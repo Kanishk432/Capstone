@@ -3,8 +3,7 @@
 WITH src_product AS (
 
     SELECT *
-    FROM {{ ref('silver_product_snapshot') }}
-    WHERE dbt_valid_to IS NULL
+    FROM {{ ref('stg_products') }}
 
 ),
 
@@ -13,7 +12,7 @@ transformed AS (
 SELECT
 
     -- Surrogate Key
-    {{ dbt_utils.generate_surrogate_key(['product_id','dbt_valid_from']) }} AS product_key,
+    {{ dbt_utils.generate_surrogate_key(['product_id']) }} AS product_key,
 
     product_id,
 
