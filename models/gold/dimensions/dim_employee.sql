@@ -3,8 +3,7 @@
 WITH employee_src AS (
 
     SELECT *
-    FROM {{ ref('silver_employees_snapshot') }}
-    WHERE dbt_valid_to IS NULL
+    FROM {{ ref('stg_employees') }}
 
 ),
 
@@ -14,7 +13,7 @@ SELECT
     employee_id,
     COUNT(DISTINCT order_id) AS orders_processed,
     SUM(total_amount) AS total_sales_amount
-FROM {{ ref('silver_orders_snapshot') }}
+FROM {{ ref('stg_orders') }}
 GROUP BY employee_id
 
 ),
@@ -24,7 +23,7 @@ transformed AS (
 SELECT
 
     -- Surrogate Key
-    {{ dbt_utils.generate_surrogate_key(['e.employee_id','e.dbt_valid_from']) }} AS employee_key,
+    {{ dbt_utils.generate_surrogate_key(['e.employee_id']) }} AS employee_key,
 
     e.employee_id,
 

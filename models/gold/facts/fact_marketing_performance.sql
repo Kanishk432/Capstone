@@ -5,8 +5,7 @@ WITH campaign_dim AS (
 SELECT
     campaign_key,
     start_date,
-    end_date,
-    total_cost
+    end_date
 FROM {{ ref('dim_marketing_campaign') }}
 
 ),
@@ -45,7 +44,7 @@ AND dd.full_date BETWEEN cd.start_date AND cd.end_date
 ),
 
 /*-------------------------------------------------------
-Customer First Purchase (Across Entire History)
+Customer First Purchase
 -------------------------------------------------------*/
 
 customer_first_purchase AS (
@@ -84,19 +83,13 @@ SELECT
     si.date_key,
     si.total_sales_amount,
 
-    /* First Purchase Flag */
-
     CASE
-        WHEN si.date_key = fp.first_purchase_date
-        THEN 1
+        WHEN si.date_key = fp.first_purchase_date THEN 1
         ELSE 0
     END AS first_purchase_flag,
 
-    /* Repeat Purchase Flag */
-
     CASE
-        WHEN pc.purchase_count > 1
-        THEN 1
+        WHEN pc.purchase_count > 1 THEN 1
         ELSE 0
     END AS repeat_purchase_flag
 
@@ -111,21 +104,7 @@ LEFT JOIN customer_purchase_counts pc
 ),
 
 /*-------------------------------------------------------
-Campaign Revenue Aggregation
--------------------------------------------------------*/
-
-campaign_revenue AS (
-
-SELECT
-    campaign_key,
-    SUM(total_sales_amount) AS total_sales_influenced
-FROM sales_influenced
-GROUP BY campaign_key
-
-),
-
-/*-------------------------------------------------------
-New Customers Acquired
+New Customers
 -------------------------------------------------------*/
 
 new_customers AS (
@@ -160,30 +139,6 @@ SELECT
 FROM customer_flags
 GROUP BY campaign_key
 
-),
-
-/*-------------------------------------------------------
-ROI Calculation
--------------------------------------------------------*/
-
-roi_metrics AS (
-
-SELECT
-    cr.campaign_key,
-    cr.total_sales_influenced,
-    cd.total_cost,
-
-    CASE
-        WHEN cd.total_cost > 0
-        THEN ((cr.total_sales_influenced - cd.total_cost) / cd.total_cost) * 100
-        ELSE NULL
-    END AS roi_metric
-
-FROM campaign_revenue cr
-
-JOIN campaign_dim cd
-    ON cr.campaign_key = cd.campaign_key
-
 )
 
 SELECT
@@ -200,27 +155,16 @@ SELECT
 
     cf.total_sales_amount AS total_sales_influenced,
 
-    /* First purchase indicator */
-
     cf.first_purchase_flag,
-
-    /* Repeat purchase indicator */
-
     cf.repeat_purchase_flag,
 
-    /* New customer indicator */
-
     CASE
-        WHEN cf.first_purchase_flag = 1
-        THEN 1
+        WHEN cf.first_purchase_flag = 1 THEN 1
         ELSE 0
     END AS new_customer_flag,
 
     nc.new_customers_acquired,
-
-    rpr.repeat_purchase_rate,
-
-    rm.roi_metric
+    rpr.repeat_purchase_rate
 
 FROM customer_flags cf
 
@@ -229,6 +173,3 @@ LEFT JOIN new_customers nc
 
 LEFT JOIN repeat_purchase_rate rpr
     ON cf.campaign_key = rpr.campaign_key
-
-LEFT JOIN roi_metrics rm
-    ON cf.campaign_key = rm.campaign_key

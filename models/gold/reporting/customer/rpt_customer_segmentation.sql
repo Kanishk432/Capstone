@@ -19,4 +19,4 @@ GROUP BY
     c.segment
 
 ORDER BY
-    revenue
+    revenue DESC
